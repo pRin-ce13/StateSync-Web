@@ -10,7 +10,7 @@ import {
   type WorkspaceSnapshotPayload,
 } from '@statesync/shared';
 import { localDb } from '../db/localDb';
-import { api, ConflictError } from '../lib/api';
+import { api, ApiError, ConflictError } from '../lib/api';
 import { useAuthStore } from './authStore';
 
 export interface RecoveryNotice {
@@ -141,16 +141,20 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     set({ loadingList: true, error: null });
     const effectiveOnline = getEffectiveOnline(get().simulatedOffline);
 
+    let apiErrorMessage: string | null = null;
+
     try {
       if (effectiveOnline) {
         const { workspaces } = await api.listWorkspaces(token);
         await localDb.workspacesCache.bulkPut(workspaces);
         const outboxCount = await localDb.outbox.where('userId').equals(user.id).count();
-        set({ workspaces, loadingList: false, queuedCount: outboxCount });
+        set({ workspaces, loadingList: false, queuedCount: outboxCount, isOnline: true });
         return;
       }
-    } catch {
-      // Fall back to IndexedDB cache when offline or API unreachable
+    } catch (err) {
+      if (err instanceof ApiError) {
+        apiErrorMessage = err.message;
+      }
     }
 
     const cached = await localDb.workspacesCache.where('userId').equals(user.id).toArray();
@@ -160,8 +164,9 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       workspaces: cached,
       loadingList: false,
       queuedCount: outboxCount,
-      isOnline: false,
-      syncStatus: 'offline',
+      isOnline: apiErrorMessage ? effectiveOnline : false,
+      syncStatus: apiErrorMessage ? 'error' : 'offline',
+      error: apiErrorMessage,
     });
   },
 
