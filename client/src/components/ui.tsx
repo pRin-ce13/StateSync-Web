@@ -1,13 +1,4 @@
 import type { ReactNode } from 'react';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Cloud,
-  CloudOff,
-  HardDrive,
-  Loader2,
-  RefreshCw,
-} from 'lucide-react';
 import type { SyncStatus } from '@statesync/shared';
 
 export function Button({
@@ -22,20 +13,20 @@ export function Button({
   size?: 'sm' | 'md' | 'lg';
 }) {
   const base =
-    'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
+    'inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer';
 
   const variants = {
-    primary: 'bg-indigo-600 text-white hover:bg-indigo-500 shadow-sm shadow-indigo-950/50',
-    secondary: 'bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700/80',
-    ghost: 'text-slate-300 hover:bg-slate-800/70 hover:text-white',
-    danger: 'bg-rose-600/90 text-white hover:bg-rose-500',
-    amber: 'bg-amber-500 text-slate-950 hover:bg-amber-400 font-semibold',
+    primary: 'bg-zinc-900 text-white hover:bg-zinc-800',
+    secondary: 'bg-white text-zinc-800 border border-zinc-300 hover:bg-zinc-50',
+    ghost: 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900',
+    danger: 'bg-red-600 text-white hover:bg-red-700',
+    amber: 'bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200',
   };
 
   const sizes = {
     sm: 'px-2.5 py-1.5 text-xs',
-    md: 'px-4 py-2 text-sm',
-    lg: 'px-5 py-2.5 text-base',
+    md: 'px-3.5 py-2 text-sm',
+    lg: 'px-4 py-2.5 text-sm',
   };
 
   return (
@@ -52,11 +43,7 @@ export function Card({
   children: ReactNode;
   className?: string;
 }) {
-  return (
-    <div className={`rounded-xl border border-slate-800/90 bg-slate-900/75 backdrop-blur-sm ${className}`}>
-      {children}
-    </div>
-  );
+  return <div className={`rounded-lg border border-zinc-200 bg-white ${className}`}>{children}</div>;
 }
 
 export function Badge({
@@ -69,16 +56,16 @@ export function Badge({
   className?: string;
 }) {
   const tones = {
-    slate: 'bg-slate-800 text-slate-300 border-slate-700',
-    indigo: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
-    emerald: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-    amber: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
-    rose: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
-    cyan: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+    slate: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+    indigo: 'bg-zinc-100 text-zinc-800 border-zinc-300',
+    emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+    amber: 'bg-amber-50 text-amber-800 border-amber-200',
+    rose: 'bg-red-50 text-red-800 border-red-200',
+    cyan: 'bg-sky-50 text-sky-800 border-sky-200',
   };
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${tones[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs font-medium ${tones[tone]} ${className}`}
     >
       {children}
     </span>
@@ -92,63 +79,33 @@ export function SyncStatusBadge({
   status: SyncStatus;
   queuedCount?: number;
 }) {
+  const dot = (color: string) => <span className={`inline-block h-2 w-2 rounded-full ${color}`} />;
+
   switch (status) {
     case 'saving_local':
-      return (
-        <Badge tone="cyan">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Saving locally…
-        </Badge>
-      );
+      return <Badge tone="slate">{dot('bg-zinc-400 animate-pulse')} Saving locally…</Badge>;
     case 'saved_local':
       return (
-        <Badge tone="indigo">
-          <HardDrive className="h-3.5 w-3.5" />
-          Saved locally {queuedCount > 0 ? `(${queuedCount} queued)` : ''}
+        <Badge tone="slate">
+          {dot('bg-zinc-600')} Saved locally {queuedCount > 0 ? `(${queuedCount} queued)` : ''}
         </Badge>
       );
     case 'syncing':
-      return (
-        <Badge tone="cyan">
-          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-          Syncing to cloud…
-        </Badge>
-      );
+      return <Badge tone="cyan">{dot('bg-sky-500 animate-pulse')} Syncing…</Badge>;
     case 'synced':
-      return (
-        <Badge tone="emerald">
-          <CheckCircle2 className="h-3.5 w-3.5" />
-          Synced
-        </Badge>
-      );
+      return <Badge tone="emerald">{dot('bg-emerald-500')} Synced</Badge>;
     case 'offline':
       return (
         <Badge tone="amber">
-          <CloudOff className="h-3.5 w-3.5" />
-          Offline · Local IndexedDB {queuedCount > 0 ? `(${queuedCount} queued)` : ''}
+          {dot('bg-amber-500')} Offline {queuedCount > 0 ? `(${queuedCount} queued)` : ''}
         </Badge>
       );
     case 'conflict':
-      return (
-        <Badge tone="rose">
-          <AlertTriangle className="h-3.5 w-3.5" />
-          Conflict detected
-        </Badge>
-      );
+      return <Badge tone="rose">{dot('bg-red-500')} Conflict</Badge>;
     case 'error':
-      return (
-        <Badge tone="rose">
-          <AlertTriangle className="h-3.5 w-3.5" />
-          Sync retry pending
-        </Badge>
-      );
+      return <Badge tone="rose">{dot('bg-red-500')} Sync retry pending</Badge>;
     default:
-      return (
-        <Badge tone="slate">
-          <Cloud className="h-3.5 w-3.5" />
-          Ready
-        </Badge>
-      );
+      return <Badge tone="slate">{dot('bg-zinc-400')} Ready</Badge>;
   }
 }
 
@@ -171,29 +128,29 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
     >
       <div
-        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-900 shadow-2xl`}
+        className={`w-full ${maxWidth} max-h-[90vh] overflow-y-auto rounded-lg border border-zinc-200 bg-white shadow-lg`}
       >
-        <div className="flex items-start justify-between border-b border-slate-800 px-6 py-4">
+        <div className="flex items-start justify-between border-b border-zinc-200 px-5 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-white">{title}</h2>
-            {subtitle && <p className="mt-0.5 text-sm text-slate-400">{subtitle}</p>}
+            <h2 className="text-base font-semibold text-zinc-900">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-sm text-zinc-500">{subtitle}</p>}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-2 py-1 text-sm text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+            className="rounded px-2 py-1 text-sm text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 cursor-pointer"
             aria-label="Close modal"
           >
             ✕
           </button>
         </div>
-        <div className="p-6">{children}</div>
+        <div className="p-5">{children}</div>
       </div>
     </div>
   );

@@ -1,18 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  Activity,
-  ArrowRight,
-  Clock,
-  Cloud,
-  CloudOff,
-  Edit3,
-  Laptop,
-  LogOut,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from 'lucide-react';
+import { ArrowRight, Edit3, LogOut, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { WORKFLOW_STEPS } from '@statesync/shared';
 import { api, type HealthResponse } from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
@@ -74,73 +62,58 @@ export function DashboardPage() {
   const latestWorkspace = workspaces[0] ?? null;
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100">
-      <header className="border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600/20 ring-1 ring-indigo-500/40">
-              <Activity className="h-5 w-5 text-indigo-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-white">StateSync Web</span>
-                {user?.isDemo && <Badge tone="amber">Demo Account</Badge>}
-              </div>
-              <p className="text-xs text-slate-400">{user?.email}</p>
-            </div>
+    <div className="min-h-screen bg-zinc-50 text-zinc-900">
+      <header className="border-b border-zinc-200 bg-white">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3.5">
+          <div className="flex items-center gap-2.5">
+            <span className="text-sm font-semibold text-zinc-900">StateSync Web</span>
+            <span className="text-xs text-zinc-400">/</span>
+            <span className="text-xs text-zinc-600">{user?.email}</span>
+            {user?.isDemo && <Badge tone="amber">Demo</Badge>}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <SyncStatusBadge status={isOnline ? syncStatus : 'offline'} queuedCount={queuedCount} />
             {health && (
-              <Badge tone={health.storageMode === 'supabase' ? 'emerald' : 'cyan'}>
-                {health.storageMode === 'supabase' ? 'Supabase Postgres' : 'Local API Store'}
+              <Badge tone={health.storageMode === 'supabase' ? 'emerald' : 'slate'}>
+                {health.storageMode === 'supabase' ? 'Supabase Postgres' : 'Local Store'}
               </Badge>
             )}
             <Button variant="ghost" size="sm" onClick={() => void signOut()}>
-              <LogOut className="h-4 w-4" />
+              <LogOut className="h-3.5 w-3.5" />
               Sign Out
             </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-8 px-6 py-8">
+      <main className="mx-auto max-w-6xl space-y-6 px-6 py-8">
         {error && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-sm text-rose-200">
+          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             API Error: {error}
           </div>
         )}
 
         {!isOnline && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-950/30 px-4 py-3 text-sm text-amber-200">
-            <div className="flex items-center gap-2.5">
-              <CloudOff className="h-5 w-5 text-amber-400" />
-              <span>
-                You are currently offline. Cached workspaces remain editable in IndexedDB and will sync automatically when
-                connectivity returns.
-              </span>
-            </div>
+          <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Offline mode active. Cached workspaces remain editable in IndexedDB and sync when you reconnect.
           </div>
         )}
 
         {latestWorkspace && (
-          <Card className="border-indigo-500/35 bg-gradient-to-r from-indigo-950/40 via-slate-900/90 to-slate-900/90 p-6">
+          <Card className="p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <Badge tone="indigo">Continue Where You Left Off</Badge>
-                <h2 className="mt-2.5 text-xl font-semibold text-white">{latestWorkspace.name}</h2>
-                <p className="mt-1 text-sm text-slate-300">
-                  Last active at{' '}
-                  <strong>
-                    Step {latestWorkspace.snapshot.workflowStep} (
-                    {WORKFLOW_STEPS.find((s) => s.step === latestWorkspace.snapshot.workflowStep)?.label})
-                  </strong>{' '}
-                  from <strong>{latestWorkspace.lastDeviceName}</strong> · v{latestWorkspace.currentVersion}
+                <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Resume Last Session</p>
+                <h2 className="mt-1 text-base font-semibold text-zinc-900">{latestWorkspace.name}</h2>
+                <p className="mt-0.5 text-sm text-zinc-600">
+                  Step {latestWorkspace.snapshot.workflowStep} (
+                  {WORKFLOW_STEPS.find((s) => s.step === latestWorkspace.snapshot.workflowStep)?.label}) ·{' '}
+                  {latestWorkspace.lastDeviceName} · v{latestWorkspace.currentVersion}
                 </p>
               </div>
-              <Button size="lg" onClick={() => navigate(`/studio/${latestWorkspace.id}`)}>
-                Resume Workspace Studio
+              <Button onClick={() => navigate(`/studio/${latestWorkspace.id}`)}>
+                Resume Studio
                 <ArrowRight className="h-4 w-4" />
               </Button>
             </div>
@@ -150,12 +123,7 @@ export function DashboardPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h1 className="text-xl font-bold text-white">Your Workspaces</h1>
-                <p className="text-sm text-slate-400">
-                  Every workspace captures workflow stage, forms, widgets, notes, filters, and calculator state.
-                </p>
-              </div>
+              <h1 className="text-lg font-semibold text-zinc-900">Workspaces</h1>
               <div className="flex items-center gap-2">
                 {queuedCount > 0 && isOnline && (
                   <Button variant="amber" size="sm" onClick={() => void flushOutbox()}>
@@ -171,89 +139,78 @@ export function DashboardPage() {
             </div>
 
             {loadingList ? (
-              <Card className="p-8 text-center text-sm text-slate-400">Loading workspaces…</Card>
+              <Card className="p-8 text-center text-sm text-zinc-500">Loading workspaces…</Card>
             ) : workspaces.length === 0 ? (
               <Card className="p-8 text-center">
-                <p className="text-sm text-slate-400">No workspaces found yet.</p>
-                <Button className="mt-4" onClick={() => setCreateOpen(true)} disabled={!isOnline}>
-                  Create Your First Workspace
+                <p className="text-sm text-zinc-500">No workspaces yet.</p>
+                <Button className="mt-3" size="sm" onClick={() => setCreateOpen(true)} disabled={!isOnline}>
+                  Create Workspace
                 </Button>
               </Card>
             ) : (
-              <div className="space-y-3">
+              <Card className="divide-y divide-zinc-200">
                 {workspaces.map((ws) => {
                   const stepLabel =
                     WORKFLOW_STEPS.find((s) => s.step === ws.snapshot.workflowStep)?.label ??
                     `Step ${ws.snapshot.workflowStep}`;
                   return (
-                    <Card key={ws.id} className="p-5 transition-colors hover:border-slate-700">
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base font-semibold text-white">{ws.name}</h3>
-                            {ws.isDemo && <Badge tone="indigo">Demo Workspace</Badge>}
-                            <Badge tone="cyan">v{ws.currentVersion}</Badge>
-                            <Badge tone="slate">
-                              Step {ws.snapshot.workflowStep}: {stepLabel}
-                            </Badge>
-                          </div>
-                          <p className="mt-1.5 text-sm text-slate-400">
-                            {ws.description || 'No description provided.'}
-                          </p>
-                          <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-slate-500">
-                            <span className="inline-flex items-center gap-1">
-                              <Laptop className="h-3.5 w-3.5" />
-                              Last synced from {ws.lastDeviceName}
-                            </span>
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3.5 w-3.5" />
-                              {new Date(ws.updatedAt).toLocaleString()}
-                            </span>
-                          </div>
+                    <div key={ws.id} className="flex flex-wrap items-center justify-between gap-4 p-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm font-semibold text-zinc-900">{ws.name}</h3>
+                          <span className="font-mono text-xs text-zinc-500">v{ws.currentVersion}</span>
+                          {ws.isDemo && <Badge tone="slate">Demo</Badge>}
+                          <span className="text-xs text-zinc-500">
+                            Step {ws.snapshot.workflowStep}: {stepLabel}
+                          </span>
                         </div>
-
-                        <div className="flex items-center gap-2">
-                          <Button size="sm" onClick={() => navigate(`/studio/${ws.id}`)}>
-                            Open Studio
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </Button>
-                          {!ws.isDemo && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              aria-label={`Delete ${ws.name}`}
-                              onClick={() => void deleteWorkspace(ws.id)}
-                            >
-                              <Trash2 className="h-4 w-4 text-slate-400 hover:text-rose-400" />
-                            </Button>
-                          )}
-                        </div>
+                        <p className="mt-1 text-sm text-zinc-600">{ws.description || 'No description'}</p>
+                        <p className="mt-1 text-xs text-zinc-400">
+                          {ws.lastDeviceName} · {new Date(ws.updatedAt).toLocaleString()}
+                        </p>
                       </div>
-                    </Card>
+
+                      <div className="flex items-center gap-2">
+                        <Button size="sm" variant="secondary" onClick={() => navigate(`/studio/${ws.id}`)}>
+                          Open
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Button>
+                        {!ws.isDemo && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Delete ${ws.name}`}
+                            onClick={() => void deleteWorkspace(ws.id)}
+                          >
+                            <Trash2 className="h-4 w-4 text-zinc-400 hover:text-red-600" />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
                   );
                 })}
-              </div>
+              </Card>
             )}
           </div>
 
           <div className="space-y-4">
-            <Card className="p-5">
+            <Card className="p-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">This Browser / Device</h2>
+                <h2 className="text-sm font-semibold text-zinc-900">This Device</h2>
                 <button
                   type="button"
                   onClick={() => {
                     setDeviceDraftName(deviceName);
                     setEditingDevice((v) => !v);
                   }}
-                  className="inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs text-zinc-600 hover:text-zinc-900 cursor-pointer"
                 >
-                  <Edit3 className="h-3.5 w-3.5" />
+                  <Edit3 className="h-3 w-3" />
                   Rename
                 </button>
               </div>
-              <p className="mt-2 text-sm font-medium text-slate-200">{deviceName}</p>
-              <p className="mt-0.5 font-mono text-xs text-slate-500">ID: {deviceId}</p>
+              <p className="mt-2 text-sm font-medium text-zinc-900">{deviceName}</p>
+              <p className="mt-0.5 font-mono text-xs text-zinc-500">{deviceId}</p>
 
               {editingDevice && (
                 <div className="mt-3 space-y-2">
@@ -261,41 +218,36 @@ export function DashboardPage() {
                     type="text"
                     value={deviceDraftName}
                     onChange={(e) => setDeviceDraftName(e.target.value)}
-                    placeholder="e.g. Laptop A — Chrome"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white focus:border-indigo-500 focus:outline-none"
+                    placeholder="e.g. Laptop A"
+                    className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-zinc-500 focus:outline-none"
                   />
                   <Button size="sm" className="w-full" onClick={handleSaveDeviceName}>
-                    Save Device Label
+                    Save
                   </Button>
                 </div>
               )}
 
-              <div className="mt-4 rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-400">
-                <strong className="text-slate-200">Cross-Device Judge Tip:</strong> Open this URL in a second browser
-                (e.g. Edge or an Incognito profile with its own storage), sign in to the same account, and rename it
-                &ldquo;Device B&rdquo; to test real multi-session sync and conflicts.
-              </div>
+              <p className="mt-3 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
+                To test cross-device sync, open this URL in a second browser (or Incognito) with the same account.
+              </p>
             </Card>
 
-            <Card className="p-5">
-              <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-white">Recent Device Sessions</h2>
-                <Cloud className="h-4 w-4 text-cyan-400" />
-              </div>
+            <Card className="p-4">
+              <h2 className="text-sm font-semibold text-zinc-900">Device Sessions</h2>
               {devices.length === 0 ? (
-                <p className="mt-3 text-xs text-slate-500">Open a workspace to register active device telemetry.</p>
+                <p className="mt-2 text-xs text-zinc-500">Open a workspace to record device activity.</p>
               ) : (
-                <div className="mt-3 space-y-2.5">
+                <div className="mt-3 space-y-2">
                   {devices.slice(0, 5).map((d) => (
                     <div
                       key={d.deviceId}
-                      className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs"
+                      className="flex items-center justify-between rounded border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-xs"
                     >
                       <div>
-                        <div className="font-medium text-slate-200">
+                        <div className="font-medium text-zinc-800">
                           {d.deviceName} {d.deviceId === deviceId ? '(You)' : ''}
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-zinc-500">
                           {new Date(d.lastSeenAt).toLocaleTimeString()}
                         </div>
                       </div>
@@ -312,26 +264,25 @@ export function DashboardPage() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Create New Workspace"
-        subtitle="Initializes a versioned operational workspace synced across your devices."
+        title="New Workspace"
         maxWidth="max-w-md"
       >
         <form onSubmit={handleCreate} className="space-y-4">
           <div>
-            <label className="block text-xs font-medium text-slate-300" htmlFor="ws-name">
-              Workspace Name
+            <label className="block text-xs font-medium text-zinc-700" htmlFor="ws-name">
+              Name
             </label>
             <input
               id="ws-name"
               required
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="e.g. Mobile Checkout Optimization"
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              placeholder="e.g. Checkout Optimization"
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-300" htmlFor="ws-desc">
+            <label className="block text-xs font-medium text-zinc-700" htmlFor="ws-desc">
               Description
             </label>
             <textarea
@@ -339,16 +290,16 @@ export function DashboardPage() {
               rows={3}
               value={newDesc}
               onChange={(e) => setNewDesc(e.target.value)}
-              placeholder="Short goal or dashboard context…"
-              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-indigo-500 focus:outline-none"
+              placeholder="Short project description…"
+              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none"
             />
           </div>
-          <div className="flex justify-end gap-3">
+          <div className="flex justify-end gap-2">
             <Button type="button" variant="secondary" onClick={() => setCreateOpen(false)}>
               Cancel
             </Button>
             <Button type="submit" disabled={creating}>
-              {creating ? 'Creating…' : 'Create & Open Studio'}
+              {creating ? 'Creating…' : 'Create'}
             </Button>
           </div>
         </form>
