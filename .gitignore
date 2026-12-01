@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+client/dist/
+server/dist/
+shared/dist/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+server/.env
+client/.env
+
+# Local dev persistence & logs
+server/.data/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Test / Playwright outputs
+coverage/
+playwright-report/
+test-results/

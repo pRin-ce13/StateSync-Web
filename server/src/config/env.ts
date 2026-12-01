@@ -1,0 +1,31 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+// Load root .env first, then server/.env if present
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+function isRealSupabaseValue(val: string | undefined): val is string {
+  if (!val) return false;
+  return !val.includes('your-project-id') && !val.includes('your-supabase-');
+}
+
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseAnonKey = process.env.SUPABASE_ANON_KEY;
+const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+export const env = {
+  port: Number(process.env.PORT ?? 4000),
+  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  enableDemoMode: (process.env.ENABLE_DEMO_MODE ?? 'true').toLowerCase() === 'true',
+  supabaseUrl: isRealSupabaseValue(supabaseUrl) ? supabaseUrl : null,
+  supabaseAnonKey: isRealSupabaseValue(supabaseAnonKey) ? supabaseAnonKey : null,
+  supabaseServiceRoleKey: isRealSupabaseValue(supabaseServiceRoleKey) ? supabaseServiceRoleKey : null,
+  dataFilePath: process.env.LOCAL_DATA_FILE ?? path.resolve(__dirname, '../../.data/statesync-dev.json'),
+};
+
+export const isSupabaseConfigured = Boolean(
+  env.supabaseUrl && env.supabaseAnonKey && env.supabaseServiceRoleKey
+);
