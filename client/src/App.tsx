@@ -11,7 +11,7 @@ import { WorkspaceStudioPage } from './features/studio/WorkspaceStudioPage';
 
 function LandingPage() {
   const navigate = useNavigate();
-  const { user, signInDemo, loading } = useAuthStore();
+  const { user, signInDemo, loading, error } = useAuthStore();
   const [health, setHealth] = useState<HealthResponse | null>(null);
 
   useEffect(() => {
@@ -22,7 +22,9 @@ function LandingPage() {
     if (!user) {
       await signInDemo();
     }
-    navigate('/dashboard');
+    if (useAuthStore.getState().user) {
+      navigate('/dashboard');
+    }
   };
 
   return (
@@ -73,6 +75,11 @@ function LandingPage() {
               Sign In / Configure Account
             </Button>
           </div>
+          {error && (
+            <div className="mt-4 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+              {error}
+            </div>
+          )}
         </div>
 
         <div className="mt-14 grid gap-5 md:grid-cols-3">

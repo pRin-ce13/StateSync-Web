@@ -24,6 +24,17 @@ afterEach(() => {
 });
 
 describe('StateSync API & Sync Engine', () => {
+  it('allows CORS from both dev (5173) and preview (4173) localhost origins', async () => {
+    const { app, tmpFile } = createTestApp();
+    cleanupFiles.push(tmpFile);
+
+    for (const origin of ['http://localhost:5173', 'http://localhost:4173']) {
+      const res = await request(app).post('/api/auth/demo').set('Origin', origin);
+      expect(res.status).toBe(200);
+      expect(res.headers['access-control-allow-origin']).toBe(origin);
+    }
+  });
+
   it('rejects unauthenticated requests to workspaces', async () => {
     const { app, tmpFile } = createTestApp();
     cleanupFiles.push(tmpFile);

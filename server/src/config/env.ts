@@ -18,7 +18,9 @@ const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 export const env = {
   port: Number(process.env.PORT ?? 4000),
-  corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
+  corsOrigin:
+    process.env.CORS_ORIGIN ??
+    'http://localhost:5173,http://localhost:4173,http://127.0.0.1:5173,http://127.0.0.1:4173',
   enableDemoMode: (process.env.ENABLE_DEMO_MODE ?? 'true').toLowerCase() === 'true',
   supabaseUrl: isRealSupabaseValue(supabaseUrl) ? supabaseUrl : null,
   supabaseAnonKey: isRealSupabaseValue(supabaseAnonKey) ? supabaseAnonKey : null,
