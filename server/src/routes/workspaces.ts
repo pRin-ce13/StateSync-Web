@@ -49,7 +49,7 @@ export function createWorkspacesRouter(store: StateStore): Router {
         userId: req.user!.id,
         name: parsed.data.name,
         description: parsed.data.description,
-        isDemo: req.user!.isDemo,
+        isDemo: false,
         deviceId: parsed.data.deviceId,
         deviceName: parsed.data.deviceName,
         snapshot: parsed.data.snapshot,

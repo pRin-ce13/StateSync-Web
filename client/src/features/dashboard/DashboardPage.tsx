@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Edit3, LogOut, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { WORKFLOW_STEPS } from '@statesync/shared';
-import { api, type HealthResponse } from '../../lib/api';
 import { useAuthStore } from '../../store/authStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
 import { Badge, Button, Card, Modal, SyncStatusBadge } from '../../components/ui';
@@ -25,7 +24,6 @@ export function DashboardPage() {
     flushOutbox,
   } = useWorkspaceStore();
 
-  const [health, setHealth] = useState<HealthResponse | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const [newDesc, setNewDesc] = useState('');
@@ -37,7 +35,6 @@ export function DashboardPage() {
   useEffect(() => {
     void loadWorkspaces();
     void loadDevices();
-    api.health().then(setHealth).catch(() => setHealth(null));
   }, [loadWorkspaces, loadDevices]);
 
   const handleCreate = async (e: React.FormEvent) => {
@@ -60,6 +57,7 @@ export function DashboardPage() {
   };
 
   const latestWorkspace = workspaces[0] ?? null;
+  const otherDevices = devices.filter((d) => d.deviceId !== deviceId);
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
@@ -74,11 +72,6 @@ export function DashboardPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <SyncStatusBadge status={isOnline ? syncStatus : 'offline'} queuedCount={queuedCount} />
-            {health && (
-              <Badge tone={health.storageMode === 'supabase' ? 'emerald' : 'slate'}>
-                {health.storageMode === 'supabase' ? 'Supabase Postgres' : 'Local Store'}
-              </Badge>
-            )}
             <Button variant="ghost" size="sm" onClick={() => void signOut()}>
               <LogOut className="h-3.5 w-3.5" />
               Sign Out
@@ -159,7 +152,6 @@ export function DashboardPage() {
                         <div className="flex flex-wrap items-center gap-2">
                           <h3 className="text-sm font-semibold text-zinc-900">{ws.name}</h3>
                           <span className="font-mono text-xs text-zinc-500">v{ws.currentVersion}</span>
-                          {ws.isDemo && <Badge tone="slate">Demo</Badge>}
                           <span className="text-xs text-zinc-500">
                             Step {ws.snapshot.workflowStep}: {stepLabel}
                           </span>
@@ -193,10 +185,10 @@ export function DashboardPage() {
             )}
           </div>
 
-          <div className="space-y-4">
+          <div>
             <Card className="p-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-zinc-900">This Device</h2>
+                <h2 className="text-sm font-semibold text-zinc-900">Devices</h2>
                 <button
                   type="button"
                   onClick={() => {
@@ -209,53 +201,43 @@ export function DashboardPage() {
                   Rename
                 </button>
               </div>
-              <p className="mt-2 text-sm font-medium text-zinc-900">{deviceName}</p>
-              <p className="mt-0.5 font-mono text-xs text-zinc-500">{deviceId}</p>
 
-              {editingDevice && (
-                <div className="mt-3 space-y-2">
-                  <input
-                    type="text"
-                    value={deviceDraftName}
-                    onChange={(e) => setDeviceDraftName(e.target.value)}
-                    placeholder="e.g. Laptop A"
-                    className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-zinc-500 focus:outline-none"
-                  />
-                  <Button size="sm" className="w-full" onClick={handleSaveDeviceName}>
-                    Save
-                  </Button>
+              <div className="mt-3 space-y-2">
+                <div className="flex items-center justify-between rounded border border-zinc-200 bg-zinc-50 px-3 py-2 text-xs">
+                  <span className="font-medium text-zinc-900">{deviceName} (This device)</span>
+                  <Badge tone={isOnline ? 'emerald' : 'amber'}>{isOnline ? 'online' : 'offline'}</Badge>
                 </div>
-              )}
 
-              <p className="mt-3 border-t border-zinc-100 pt-3 text-xs text-zinc-500">
-                To test cross-device sync, open this URL in a second browser (or Incognito) with the same account.
-              </p>
-            </Card>
+                {editingDevice && (
+                  <div className="space-y-2 pt-1">
+                    <input
+                      type="text"
+                      value={deviceDraftName}
+                      onChange={(e) => setDeviceDraftName(e.target.value)}
+                      placeholder="e.g. Laptop A"
+                      className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-zinc-500 focus:outline-none"
+                    />
+                    <Button size="sm" className="w-full" onClick={handleSaveDeviceName}>
+                      Save Name
+                    </Button>
+                  </div>
+                )}
 
-            <Card className="p-4">
-              <h2 className="text-sm font-semibold text-zinc-900">Device Sessions</h2>
-              {devices.length === 0 ? (
-                <p className="mt-2 text-xs text-zinc-500">Open a workspace to record device activity.</p>
-              ) : (
-                <div className="mt-3 space-y-2">
-                  {devices.slice(0, 5).map((d) => (
-                    <div
-                      key={d.deviceId}
-                      className="flex items-center justify-between rounded border border-zinc-200 bg-zinc-50 px-2.5 py-2 text-xs"
-                    >
-                      <div>
-                        <div className="font-medium text-zinc-800">
-                          {d.deviceName} {d.deviceId === deviceId ? '(You)' : ''}
-                        </div>
-                        <div className="text-[11px] text-zinc-500">
-                          {new Date(d.lastSeenAt).toLocaleTimeString()}
-                        </div>
+                {otherDevices.slice(0, 4).map((d) => (
+                  <div
+                    key={d.deviceId}
+                    className="flex items-center justify-between rounded border border-zinc-200 px-3 py-2 text-xs"
+                  >
+                    <div>
+                      <div className="font-medium text-zinc-800">{d.deviceName}</div>
+                      <div className="text-[11px] text-zinc-500">
+                        {new Date(d.lastSeenAt).toLocaleTimeString()}
                       </div>
-                      <Badge tone={d.status === 'online' ? 'emerald' : 'slate'}>{d.status}</Badge>
                     </div>
-                  ))}
-                </div>
-              )}
+                    <Badge tone={d.status === 'online' ? 'emerald' : 'slate'}>{d.status}</Badge>
+                  </div>
+                ))}
+              </div>
             </Card>
           </div>
         </div>
