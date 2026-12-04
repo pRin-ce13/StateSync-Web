@@ -38,6 +38,25 @@ describe('StateSync shared diff & merge engine', () => {
     expect(keepLocal.name).toBe('Laptop A Title');
   });
 
+  it('treats objects with reordered keys (e.g. Postgres JSONB) as identical', () => {
+    const base = createDefaultSnapshot();
+    const reordered = {
+      ...base,
+      formValues: {
+        publicSummary: base.formValues.publicSummary,
+        budgetLimitUsd: base.formValues.budgetLimitUsd,
+        targetLaunchDate: base.formValues.targetLaunchDate,
+        refreshIntervalSec: base.formValues.refreshIntervalSec,
+        layoutDensity: base.formValues.layoutDensity,
+        environment: base.formValues.environment,
+        projectOwner: base.formValues.projectOwner,
+      },
+    };
+
+    const diffs = computeStateDiffs(base, reordered, null);
+    expect(diffs.every((d) => d.status === 'unchanged')).toBe(true);
+  });
+
   it('computes ROI calculator projections accurately', () => {
     const metrics = computeCalculatorMetrics({
       monthlyVisitors: 10000,

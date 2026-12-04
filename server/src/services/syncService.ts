@@ -51,6 +51,11 @@ export class SyncService {
       const baseRecord = await this.store.getVersion(workspaceId, userId, req.baseVersion);
       const baseSnapshot = baseRecord?.snapshot ?? null;
       const diffs = computeStateDiffs(req.snapshot, current.snapshot, baseSnapshot);
+      const hasRealDifference = diffs.some((d) => d.status !== 'unchanged');
+
+      if (!hasRealDifference) {
+        return { kind: 'ok', workspace: current };
+      }
 
       return {
         kind: 'conflict',

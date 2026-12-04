@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   computeStateDiffs,
+  deepEqual,
   WORKFLOW_STEPS,
   type ConflictPayload,
   type DeviceSession,
@@ -305,31 +306,34 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
         return;
       }
 
-      // Version mismatch between local unsaved draft and newer cloud state -> surface Conflict Modal!
+      // Version mismatch between local unsaved draft and newer cloud state
       const diffs = computeStateDiffs(localDraft.snapshot, cloudWs.snapshot, null);
-      set({
-        activeWorkspace: cloudWs,
-        draft: localDraft.snapshot,
-        baseVersion: localDraft.baseVersion,
-        syncStatus: 'conflict',
-        lastSavedLocalAt: localDraft.lastSavedLocalAt,
-        lastSyncedAt: cloudWs.updatedAt,
-        loadingWorkspace: false,
-        activeConflict: {
-          workspaceId: cloudWs.id,
+      const hasRealDiff = diffs.some((d) => d.status !== 'unchanged');
+      if (hasRealDiff) {
+        set({
+          activeWorkspace: cloudWs,
+          draft: localDraft.snapshot,
           baseVersion: localDraft.baseVersion,
-          cloudVersion: cloudWs.currentVersion,
-          cloudDeviceId: cloudWs.lastDeviceId,
-          cloudDeviceName: cloudWs.lastDeviceName,
-          cloudUpdatedAt: cloudWs.updatedAt,
-          cloudSnapshot: cloudWs.snapshot,
-          localSnapshot: localDraft.snapshot,
-          baseSnapshot: null,
-          diffs,
-        },
-      });
-      void get().refreshVersions(id);
-      return;
+          syncStatus: 'conflict',
+          lastSavedLocalAt: localDraft.lastSavedLocalAt,
+          lastSyncedAt: cloudWs.updatedAt,
+          loadingWorkspace: false,
+          activeConflict: {
+            workspaceId: cloudWs.id,
+            baseVersion: localDraft.baseVersion,
+            cloudVersion: cloudWs.currentVersion,
+            cloudDeviceId: cloudWs.lastDeviceId,
+            cloudDeviceName: cloudWs.lastDeviceName,
+            cloudUpdatedAt: cloudWs.updatedAt,
+            cloudSnapshot: cloudWs.snapshot,
+            localSnapshot: localDraft.snapshot,
+            baseSnapshot: null,
+            diffs,
+          },
+        });
+        void get().refreshVersions(id);
+        return;
+      }
     }
 
     // Clean load from cloud -> save clean snapshot to IndexedDB & show cross-device recovery context
@@ -410,6 +414,11 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     const latestDraft = get().draft;
     const { user, deviceId, deviceName } = useAuthStore.getState();
     if (!ws || !latestDraft || !user) return;
+
+    // Skip flushing if there are no unsaved changes compared to the synced workspace
+    if (get().syncStatus === 'synced' && deepEqual(latestDraft, ws.snapshot)) {
+      return;
+    }
 
     const now = new Date().toISOString();
     const baseVer = get().baseVersion;
@@ -784,21 +793,31 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
         void get().refreshVersions(workspaceId);
       } else if (hasUnsavedLocal && get().draft) {
         const diffs = computeStateDiffs(get().draft!, cloudWs.snapshot, null);
-        set({
-          syncStatus: 'conflict',
-          activeConflict: {
-            workspaceId: cloudWs.id,
-            baseVersion: get().baseVersion,
-            cloudVersion: cloudWs.currentVersion,
-            cloudDeviceId: cloudWs.lastDeviceId,
-            cloudDeviceName: cloudWs.lastDeviceName,
-            cloudUpdatedAt: cloudWs.updatedAt,
-            cloudSnapshot: cloudWs.snapshot,
-            localSnapshot: get().draft!,
-            baseSnapshot: null,
-            diffs,
-          },
-        });
+        if (diffs.some((d) => d.status !== 'unchanged')) {
+          set({
+            syncStatus: 'conflict',
+            activeConflict: {
+              workspaceId: cloudWs.id,
+              baseVersion: get().baseVersion,
+              cloudVersion: cloudWs.currentVersion,
+              cloudDeviceId: cloudWs.lastDeviceId,
+              cloudDeviceName: cloudWs.lastDeviceName,
+              cloudUpdatedAt: cloudWs.updatedAt,
+              cloudSnapshot: cloudWs.snapshot,
+              localSnapshot: get().draft!,
+              baseSnapshot: null,
+              diffs,
+            },
+          });
+        } else {
+          set({
+            activeWorkspace: cloudWs,
+            draft: cloudWs.snapshot,
+            baseVersion: cloudWs.currentVersion,
+            syncStatus: 'synced',
+            lastSyncedAt: cloudWs.updatedAt,
+          });
+        }
       }
     } catch {
       // ignore transient errors
