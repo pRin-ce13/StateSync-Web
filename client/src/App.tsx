@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
-import { api, type HealthResponse } from './lib/api';
 import { useAuthStore } from './store/authStore';
 import { useSyncListeners } from './hooks/useSyncListeners';
 import { Button } from './components/ui';
@@ -12,11 +11,6 @@ import { WorkspaceStudioPage } from './features/studio/WorkspaceStudioPage';
 function LandingPage() {
   const navigate = useNavigate();
   const { user, signInDemo, loading, error } = useAuthStore();
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-
-  useEffect(() => {
-    api.health().then(setHealth).catch(() => setHealth(null));
-  }, []);
 
   const handleTryDemo = async () => {
     if (!user) {
@@ -31,20 +25,10 @@ function LandingPage() {
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <span className="text-sm font-semibold tracking-tight text-zinc-900">StateSync Web</span>
-            <span className="text-xs font-mono text-zinc-400">SNH-WD-01</span>
-          </div>
-          <div className="flex items-center gap-3">
-            {health && (
-              <span className="text-xs text-zinc-500">
-                API: {health.storageMode === 'supabase' ? 'Supabase' : 'Local'}
-              </span>
-            )}
-            <Button variant="secondary" size="sm" onClick={() => navigate(user ? '/dashboard' : '/auth')}>
-              {user ? 'Dashboard' : 'Sign In'}
-            </Button>
-          </div>
+          <span className="text-sm font-semibold tracking-tight text-zinc-900">StateSync Web</span>
+          <Button variant="secondary" size="sm" onClick={() => navigate(user ? '/dashboard' : '/auth')}>
+            {user ? 'Dashboard' : 'Sign In'}
+          </Button>
         </div>
       </header>
 
@@ -57,18 +41,13 @@ function LandingPage() {
             Resume your exact working state across devices and offline sessions.
           </h1>
           <p className="mt-4 text-base leading-relaxed text-zinc-600">
-            StateSync Web captures your workflow step, unsaved notes, form fields, selected widgets, filters, and
-            temporary calculations in IndexedDB, syncs versioned snapshots to the cloud, and resolves multi-device
-            conflicts without losing edits.
+            Pick up unfinished work from the exact step and edits you left behind—across devices or offline.
           </p>
 
-          <div className="mt-7 flex flex-wrap items-center gap-3">
+          <div className="mt-7">
             <Button size="lg" onClick={handleTryDemo} disabled={loading}>
               {loading ? 'Opening Demo…' : 'Open Demo Workspace'}
               <ArrowRight className="h-4 w-4" />
-            </Button>
-            <Button variant="secondary" size="lg" onClick={() => navigate('/auth')}>
-              Sign In
             </Button>
           </div>
 
@@ -81,21 +60,21 @@ function LandingPage() {
 
         <div className="mt-14 grid gap-6 border-t border-zinc-200 pt-10 md:grid-cols-3">
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900">Offline IndexedDB Capture</h3>
+            <h3 className="text-sm font-semibold text-zinc-900">Works Offline</h3>
             <p className="mt-1.5 text-sm text-zinc-600">
-              Changes save locally as you work and queue for automatic cloud retry when you reconnect.
+              Edits save locally right away and sync automatically when you reconnect.
             </p>
           </div>
           <div>
             <h3 className="text-sm font-semibold text-zinc-900">Cross-Device Recovery</h3>
             <p className="mt-1.5 text-sm text-zinc-600">
-              Open the same account on another browser or device to pick up at the exact workflow stage and inputs.
+              Open your account on another browser to restore your exact step and unsaved work.
             </p>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900">Version-Aware Conflict Handling</h3>
+            <h3 className="text-sm font-semibold text-zinc-900">Safe Conflict Resolution</h3>
             <p className="mt-1.5 text-sm text-zinc-600">
-              Stale writes never overwrite newer cloud changes. Review field differences and pick or merge safely.
+              Review competing edits side by side and choose what to keep or merge.
             </p>
           </div>
         </div>
