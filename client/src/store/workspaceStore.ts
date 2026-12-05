@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import {
   computeStateDiffs,
   deepEqual,
+  mergeSnapshots,
   WORKFLOW_STEPS,
   type ConflictPayload,
   type DeviceSession,
@@ -64,6 +65,8 @@ interface WorkspaceStoreState {
 
 let localSaveTimer: ReturnType<typeof setTimeout> | null = null;
 let cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let syncInFlight = false;
+let pendingResync = false;
 
 function clearTimers() {
   if (localSaveTimer) {
@@ -74,6 +77,7 @@ function clearTimers() {
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = null;
   }
+  pendingResync = false;
 }
 
 function getEffectiveOnline(simulatedOffline: boolean): boolean {
@@ -489,6 +493,11 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     const targetSnapshot = opts?.snapshotOverride ?? draft;
     if (!activeWorkspace || !targetSnapshot || !token || !user) return;
 
+    if (syncInFlight && !opts?.forceOverwrite) {
+      pendingResync = true;
+      return;
+    }
+
     const effectiveOnline = getEffectiveOnline(simulatedOffline);
     if (!effectiveOnline) {
       const now = new Date().toISOString();
@@ -507,6 +516,7 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
       return;
     }
 
+    syncInFlight = true;
     set({ syncStatus: 'syncing', error: null });
 
     try {
@@ -522,34 +532,89 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
 
       const now = new Date().toISOString();
       await localDb.workspacesCache.put(workspace);
-      await localDb.drafts.put({
-        workspaceId: workspace.id,
-        userId: user.id,
-        baseVersion: workspace.currentVersion,
-        isDirty: false,
-        snapshot: workspace.snapshot,
-        lastSavedLocalAt: now,
-        lastSyncedAt: workspace.updatedAt,
-        lastSyncedDeviceName: workspace.lastDeviceName,
-        lastSyncError: null,
-      });
-      await localDb.outbox.where('workspaceId').equals(workspace.id).delete();
-      const count = await localDb.outbox.where('userId').equals(user.id).count();
 
-      set({
-        activeWorkspace: workspace,
-        draft: workspace.snapshot,
-        baseVersion: workspace.currentVersion,
-        syncStatus: 'synced',
-        lastSyncedAt: workspace.updatedAt,
-        queuedCount: count,
-        activeConflict: null,
-        workspaces: get().workspaces.map((w) => (w.id === workspace.id ? workspace : w)),
-      });
+      const latestInMemoryDraft = get().draft;
+      const editedDuringFlight =
+        Boolean(latestInMemoryDraft) && !deepEqual(latestInMemoryDraft, targetSnapshot);
+
+      if (editedDuringFlight && latestInMemoryDraft) {
+        await localDb.drafts.put({
+          workspaceId: workspace.id,
+          userId: user.id,
+          baseVersion: workspace.currentVersion,
+          isDirty: true,
+          snapshot: latestInMemoryDraft,
+          lastSavedLocalAt: now,
+          lastSyncedAt: workspace.updatedAt,
+          lastSyncedDeviceName: workspace.lastDeviceName,
+          lastSyncError: null,
+        });
+
+        set({
+          activeWorkspace: workspace,
+          baseVersion: workspace.currentVersion,
+          syncStatus: 'saved_local',
+          lastSyncedAt: workspace.updatedAt,
+          activeConflict: null,
+          workspaces: get().workspaces.map((w) => (w.id === workspace.id ? workspace : w)),
+        });
+        pendingResync = true;
+      } else {
+        await localDb.drafts.put({
+          workspaceId: workspace.id,
+          userId: user.id,
+          baseVersion: workspace.currentVersion,
+          isDirty: false,
+          snapshot: workspace.snapshot,
+          lastSavedLocalAt: now,
+          lastSyncedAt: workspace.updatedAt,
+          lastSyncedDeviceName: workspace.lastDeviceName,
+          lastSyncError: null,
+        });
+        await localDb.outbox.where('workspaceId').equals(workspace.id).delete();
+        const count = await localDb.outbox.where('userId').equals(user.id).count();
+
+        set({
+          activeWorkspace: workspace,
+          ...(opts?.snapshotOverride || opts?.forceOverwrite ? { draft: workspace.snapshot } : {}),
+          baseVersion: workspace.currentVersion,
+          syncStatus: 'synced',
+          lastSyncedAt: workspace.updatedAt,
+          queuedCount: count,
+          activeConflict: null,
+          workspaces: get().workspaces.map((w) => (w.id === workspace.id ? workspace : w)),
+        });
+      }
 
       void get().refreshVersions(workspace.id);
     } catch (err) {
       if (err instanceof ConflictError) {
+        const hasTrueConflict = err.conflict.diffs.some((d) => d.status === 'conflict');
+        if (!hasTrueConflict && err.conflict.baseSnapshot) {
+          // Non-overlapping changes across devices: auto-merge cleanly without interrupting user
+          const merged = mergeSnapshots(
+            err.conflict.localSnapshot,
+            err.conflict.cloudSnapshot,
+            err.conflict.baseSnapshot
+          );
+          syncInFlight = false;
+          set({ draft: merged, baseVersion: err.conflict.cloudVersion });
+          await get().syncNow({
+            forceOverwrite: true,
+            snapshotOverride: merged,
+            summary: `Auto-merged non-conflicting updates (${deviceName})`,
+          });
+          return;
+        }
+
+        if (err.conflict.cloudDeviceId === deviceId && !hasTrueConflict) {
+          // Same-device race with no conflicting fields: fast-forward baseVersion and keep local draft
+          syncInFlight = false;
+          set({ baseVersion: err.conflict.cloudVersion, activeConflict: null });
+          await get().syncNow({ forceOverwrite: true });
+          return;
+        }
+
         set({
           syncStatus: 'conflict',
           activeConflict: err.conflict,
@@ -576,6 +641,14 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
         queuedCount: count,
         error: message,
       });
+    } finally {
+      syncInFlight = false;
+      if (pendingResync && !get().activeConflict) {
+        pendingResync = false;
+        setTimeout(() => {
+          void get().syncNow();
+        }, 250);
+      }
     }
   },
 
@@ -758,6 +831,14 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     try {
       const { workspace: cloudWs } = await api.getWorkspace(token, workspaceId);
       await localDb.workspacesCache.put(cloudWs);
+
+      // Ignore stale or self-originated SSE notifications
+      if (
+        cloudWs.currentVersion <= get().baseVersion ||
+        cloudWs.lastDeviceId === useAuthStore.getState().deviceId
+      ) {
+        return;
+      }
 
       if (!hasUnsavedLocal && localDraft) {
         const now = new Date().toISOString();

@@ -45,6 +45,7 @@ describe('StateSync shared diff & merge engine', () => {
       formValues: {
         publicSummary: base.formValues.publicSummary,
         budgetLimitUsd: base.formValues.budgetLimitUsd,
+        currency: base.formValues.currency,
         targetLaunchDate: base.formValues.targetLaunchDate,
         refreshIntervalSec: base.formValues.refreshIntervalSec,
         layoutDensity: base.formValues.layoutDensity,

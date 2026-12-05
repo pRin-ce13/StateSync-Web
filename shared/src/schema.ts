@@ -32,12 +32,16 @@ export const DashboardWidgetSchema = z.object({
 
 export type DashboardWidget = z.infer<typeof DashboardWidgetSchema>;
 
+export const CurrencyCodeSchema = z.enum(['USD', 'INR', 'EUR', 'GBP']);
+export type CurrencyCode = z.infer<typeof CurrencyCodeSchema>;
+
 export const FormValuesSchema = z.object({
   projectOwner: z.string().max(120),
-  environment: z.enum(['development', 'staging', 'production']),
+  environment: z.enum(['development', 'staging', 'production']).default('development'),
   layoutDensity: z.enum(['compact', 'comfortable', 'spacious']),
   refreshIntervalSec: z.number().int().min(5).max(3600),
   targetLaunchDate: z.string().max(40),
+  currency: CurrencyCodeSchema.default('USD'),
   budgetLimitUsd: z.number().min(0).max(10_000_000),
   publicSummary: z.string().max(2000),
 });

@@ -1,4 +1,16 @@
-import type { CalculatorState, FieldDiff, WorkspaceSnapshotPayload } from './schema.js';
+import type { CalculatorState, CurrencyCode, FieldDiff, WorkspaceSnapshotPayload } from './schema.js';
+
+export const CURRENCY_META: Record<CurrencyCode, { symbol: string; label: string }> = {
+  USD: { symbol: '$', label: 'USD ($)' },
+  INR: { symbol: '₹', label: 'INR (₹)' },
+  EUR: { symbol: '€', label: 'EUR (€)' },
+  GBP: { symbol: '£', label: 'GBP (£)' },
+};
+
+export function formatCurrency(amount: number, currency: CurrencyCode = 'USD'): string {
+  const symbol = CURRENCY_META[currency]?.symbol ?? '$';
+  return `${symbol}${amount.toLocaleString()}`;
+}
 
 export const FIELD_LABELS: Record<keyof WorkspaceSnapshotPayload, string> = {
   name: 'Workspace Title',

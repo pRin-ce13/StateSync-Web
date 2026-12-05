@@ -12,6 +12,7 @@ export function createDefaultSnapshot(overrides?: Partial<WorkspaceSnapshotPaylo
       layoutDensity: 'comfortable',
       refreshIntervalSec: 30,
       targetLaunchDate: '2026-12-15',
+      currency: 'USD',
       budgetLimitUsd: 12500,
       publicSummary: 'Tracking checkout conversion lift and p95 API latency across edge regions prior to Q4 rollout.',
     },
