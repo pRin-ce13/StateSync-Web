@@ -55,6 +55,7 @@ export function WorkspaceStudioPage() {
     resolveConflict,
     clearConflict,
     restoreVersion,
+    clearOldHistory,
   } = useWorkspaceStore();
 
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -796,23 +797,27 @@ export function WorkspaceStudioPage() {
               )}
 
               <div className="mt-6 flex items-center justify-between border-t border-zinc-200 pt-4">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={draft.workflowStep === 1}
-                  onClick={() => setStep((draft.workflowStep - 1) as WorkflowStepNumber)}
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  Previous
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={draft.workflowStep === 5}
-                  onClick={() => setStep((draft.workflowStep + 1) as WorkflowStepNumber)}
-                >
-                  Next
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+                {draft.workflowStep > 1 ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setStep((draft.workflowStep - 1) as WorkflowStepNumber)}
+                  >
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                    Previous
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                {draft.workflowStep < 5 && (
+                  <Button
+                    size="sm"
+                    onClick={() => setStep((draft.workflowStep + 1) as WorkflowStepNumber)}
+                  >
+                    Next
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Button>
+                )}
               </div>
             </Card>
           </div>
@@ -899,6 +904,7 @@ export function WorkspaceStudioPage() {
         currentVersion={baseVersion}
         isOnline={isOnline}
         onRestoreCloudVersion={(version) => restoreVersion(activeWorkspace.id, version)}
+        onClearOldHistory={() => clearOldHistory(activeWorkspace.id)}
       />
     </div>
   );

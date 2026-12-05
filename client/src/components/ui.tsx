@@ -257,3 +257,69 @@ export function ValidatedNumberInput({
     </div>
   );
 }
+
+export function validateEmailAddress(raw: string): { valid: true; value: string } | { valid: false; error: string } {
+  // Remove leading/trailing spaces and automatically convert uppercase to lowercase
+  const email = raw.trim().toLowerCase();
+
+  if (!email) {
+    return { valid: false, error: 'Invalid email: email address is required' };
+  }
+  if (email.length > 254) {
+    return { valid: false, error: 'Invalid email: maximum 254 characters allowed' };
+  }
+  if (/\s/.test(email)) {
+    return { valid: false, error: 'Invalid email: spaces are not allowed' };
+  }
+  if (email.includes('..')) {
+    return { valid: false, error: 'Invalid email: consecutive dots (..) are not allowed' };
+  }
+
+  const parts = email.split('@');
+  if (parts.length !== 2 || !parts[0] || !parts[1]) {
+    return { valid: false, error: 'Invalid email: must contain exactly one @ symbol' };
+  }
+
+  const [localPart, domain] = parts;
+  if (!/^[a-z]/.test(localPart)) {
+    return { valid: false, error: 'Invalid email: username before @ must start with a letter (a-z)' };
+  }
+  if (!/^[a-z][a-z0-9]*$/.test(localPart)) {
+    return {
+      valid: false,
+      error: 'Invalid email: only lowercase letters and numbers allowed before @ (no special characters)',
+    };
+  }
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(domain)) {
+    return { valid: false, error: 'Invalid email: domain name must have a valid extension (e.g. gmail.com)' };
+  }
+
+  return { valid: true, value: email };
+}
+
+export function validateStrongPassword(
+  password: string
+): { valid: true } | { valid: false; error: string } {
+  if (password.length < 8) {
+    return { valid: false, error: 'Invalid password: minimum 8 characters required' };
+  }
+  if (!/^[a-zA-Z_]/.test(password)) {
+    return {
+      valid: false,
+      error: 'Invalid password: must start with a letter (A-Z, a-z) or underscore (_), not a number or symbol',
+    };
+  }
+  if (!/[A-Z]/.test(password)) {
+    return { valid: false, error: 'Invalid password: include at least 1 uppercase letter (A-Z)' };
+  }
+  if (!/[a-z]/.test(password)) {
+    return { valid: false, error: 'Invalid password: include at least 1 lowercase letter (a-z)' };
+  }
+  if (!/[0-9]/.test(password)) {
+    return { valid: false, error: 'Invalid password: include at least 1 number (0-9)' };
+  }
+  if (!/[^a-zA-Z0-9\s]/.test(password)) {
+    return { valid: false, error: 'Invalid password: include at least 1 special character (e.g. @, #, $, !)' };
+  }
+  return { valid: true };
+}

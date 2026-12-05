@@ -119,5 +119,18 @@ describe('StateSync API & Sync Engine', () => {
     expect(restoreRes.body.workspace.currentVersion).toBe(3);
     expect(restoreRes.body.workspace.snapshot.workflowStep).toBe(2);
     expect(restoreRes.body.workspace.snapshot.isPublished).toBe(false);
+
+    // Clear old versions while keeping current v3
+    const clearRes = await request(app)
+      .delete(`/api/workspaces/${ws.id}/versions`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(clearRes.status).toBe(200);
+    expect(clearRes.body.keptVersion).toBe(3);
+
+    const versionsAfter = await request(app)
+      .get(`/api/workspaces/${ws.id}/versions`)
+      .set('Authorization', `Bearer ${token}`);
+    expect(versionsAfter.body.versions).toHaveLength(1);
+    expect(versionsAfter.body.versions[0].version).toBe(3);
   });
 });

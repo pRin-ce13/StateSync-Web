@@ -57,6 +57,7 @@ interface WorkspaceStoreState {
   flushOutbox: () => Promise<void>;
   refreshVersions: (workspaceId: string) => Promise<void>;
   restoreVersion: (workspaceId: string, version: number) => Promise<void>;
+  clearOldHistory: (workspaceId: string) => Promise<void>;
   loadDevices: () => Promise<void>;
   clearConflict: () => void;
   resolveConflict: (resolvedSnapshot: WorkspaceSnapshotPayload, summary: string) => Promise<void>;
@@ -788,6 +789,21 @@ export const useWorkspaceStore = create<WorkspaceStoreState>((set, get) => ({
     } catch (err) {
       set({ error: err instanceof Error ? err.message : 'Failed to restore version' });
     }
+  },
+
+  clearOldHistory: async (workspaceId: string) => {
+    const { token } = useAuthStore.getState();
+    await localDb.localHistory.where('workspaceId').equals(workspaceId).delete();
+
+    if (token && getEffectiveOnline(get().simulatedOffline)) {
+      try {
+        await api.clearOldVersions(token, workspaceId);
+      } catch {
+        // ignore if offline
+      }
+    }
+
+    await get().refreshVersions(workspaceId);
   },
 
   loadDevices: async () => {

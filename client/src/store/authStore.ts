@@ -97,14 +97,28 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
 
     set({ loading: true, error: null });
+    const normalizedEmail = email.trim().toLowerCase();
     try {
       const result =
         mode === 'signup'
-          ? await supabaseClient.auth.signUp({ email, password })
-          : await supabaseClient.auth.signInWithPassword({ email, password });
+          ? await supabaseClient.auth.signUp({ email: normalizedEmail, password })
+          : await supabaseClient.auth.signInWithPassword({ email: normalizedEmail, password });
 
       if (result.error) {
+        if (/already registered|already exists/i.test(result.error.message)) {
+          throw new Error('This email is already registered. Please sign in instead.');
+        }
         throw new Error(result.error.message);
+      }
+
+      // Supabase returns an obfuscated user with empty identities[] when signing up with an existing email
+      if (
+        mode === 'signup' &&
+        result.data.user &&
+        Array.isArray(result.data.user.identities) &&
+        result.data.user.identities.length === 0
+      ) {
+        throw new Error('This email is already registered. Please sign in instead.');
       }
 
       const session = result.data.session;

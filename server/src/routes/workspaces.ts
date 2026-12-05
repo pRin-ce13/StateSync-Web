@@ -128,6 +128,24 @@ export function createWorkspacesRouter(store: StateStore): Router {
     }
   });
 
+  router.delete('/:id/versions', async (req, res, next) => {
+    try {
+      const workspace = await store.getWorkspace(req.params.id, req.user!.id);
+      if (!workspace) {
+        res.status(404).json({ error: 'Workspace not found' });
+        return;
+      }
+      const deletedCount = await store.clearOldVersions(
+        req.params.id,
+        req.user!.id,
+        workspace.currentVersion
+      );
+      res.json({ ok: true, deletedCount, keptVersion: workspace.currentVersion });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   router.post('/:id/restore', async (req, res, next) => {
     try {
       const parsed = RestoreVersionBodySchema.safeParse(req.body);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultSnapshot, mergeSnapshots, WORKFLOW_STEPS } from '@statesync/shared';
-import { validateNumericInput } from '../components/ui';
+import { validateEmailAddress, validateNumericInput, validateStrongPassword } from '../components/ui';
 
 describe('Client state recovery & merge helpers', () => {
   it('defines all 5 workflow steps in sequence', () => {
@@ -55,5 +55,25 @@ describe('Client state recovery & merge helpers', () => {
       valid: true,
       value: 3.4,
     });
+  });
+
+  it('enforces email checklist and strong password rules on auth inputs', () => {
+    expect(validateEmailAddress('123@gmail.com').valid).toBe(false);
+    expect(validateEmailAddress('prince_123@gmail.com').valid).toBe(false);
+    expect(validateEmailAddress('prince.123@gmail.com').valid).toBe(false);
+    expect(validateEmailAddress('prince 123@gmail.com').valid).toBe(false);
+    expect(validateEmailAddress('.prince@gmail.com').valid).toBe(false);
+    expect(validateEmailAddress('prince@gmail..com').valid).toBe(false);
+    expect(validateEmailAddress('  Prince123@Gmail.COM  ')).toEqual({
+      valid: true,
+      value: 'prince123@gmail.com',
+    });
+
+    expect(validateStrongPassword('1Prince@12').valid).toBe(false); // starts with number
+    expect(validateStrongPassword('@Prince12').valid).toBe(false); // starts with symbol
+    expect(validateStrongPassword('Prince@1').valid).toBe(true); // starts with letter, >=8, upper, lower, digit, symbol
+    expect(validateStrongPassword('_Prince@1').valid).toBe(true); // starts with underscore
+    expect(validateStrongPassword('prince@1').valid).toBe(false); // missing uppercase
+    expect(validateStrongPassword('Prince123').valid).toBe(false); // missing special char
   });
 });

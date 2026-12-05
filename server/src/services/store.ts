@@ -39,6 +39,7 @@ export interface StateStore {
   saveSyncedState(input: SaveStateInput): Promise<WorkspaceRecord>;
   listVersions(workspaceId: string, userId: string): Promise<StateVersionRecord[]>;
   getVersion(workspaceId: string, userId: string, version: number): Promise<StateVersionRecord | null>;
+  clearOldVersions(workspaceId: string, userId: string, keepVersion: number): Promise<number>;
   upsertDeviceSession(session: DeviceSession): Promise<void>;
   listDeviceSessions(userId: string): Promise<DeviceSession[]>;
 }
@@ -199,6 +200,16 @@ export class LocalFileStore implements StateStore {
     if (!ws) return null;
     const db = this.readDb();
     return db.versions.find((v) => v.workspaceId === workspaceId && v.version === version) ?? null;
+  }
+
+  async clearOldVersions(workspaceId: string, userId: string, keepVersion: number): Promise<number> {
+    const ws = await this.getWorkspace(workspaceId, userId);
+    if (!ws) return 0;
+    const db = this.readDb();
+    const before = db.versions.length;
+    db.versions = db.versions.filter((v) => v.workspaceId !== workspaceId || v.version === keepVersion);
+    this.writeDb(db);
+    return before - db.versions.length;
   }
 
   async upsertDeviceSession(session: DeviceSession): Promise<void> {
@@ -439,6 +450,19 @@ export class SupabaseStore implements StateStore {
       createdAt: data.created_at,
       snapshot: data.snapshot as WorkspaceSnapshotPayload,
     };
+  }
+
+  async clearOldVersions(workspaceId: string, userId: string, keepVersion: number): Promise<number> {
+    const { data, error } = await this.client
+      .from('state_versions')
+      .delete()
+      .eq('workspace_id', workspaceId)
+      .eq('user_id', userId)
+      .neq('version', keepVersion)
+      .select('id');
+
+    if (error) throw new Error(error.message);
+    return (data ?? []).length;
   }
 
   async upsertDeviceSession(session: DeviceSession): Promise<void> {

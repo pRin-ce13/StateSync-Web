@@ -34,14 +34,12 @@ function LandingPage() {
 
       <main className="mx-auto max-w-5xl px-6 py-16">
         <div className="max-w-2xl">
-          <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">
-            Websites That Resume Themselves
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
-            Resume your exact working state across devices and offline sessions.
+          <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl">
+            Never lose your unfinished work—even offline or on another device.
           </h1>
           <p className="mt-4 text-base leading-relaxed text-zinc-600">
-            Pick up unfinished work from the exact step and edits you left behind—across devices or offline.
+            StateSync saves your progress automatically as you work. If your internet drops or you switch to another
+            laptop or phone, you can continue from the exact same step and edits.
           </p>
 
           <div className="mt-7">
@@ -62,19 +60,19 @@ function LandingPage() {
           <div>
             <h3 className="text-sm font-semibold text-zinc-900">Works Offline</h3>
             <p className="mt-1.5 text-sm text-zinc-600">
-              Edits save locally right away and sync automatically when you reconnect.
+              Keep editing without internet; your changes sync automatically once you&apos;re back online.
             </p>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900">Cross-Device Recovery</h3>
+            <h3 className="text-sm font-semibold text-zinc-900">Switch Devices Anytime</h3>
             <p className="mt-1.5 text-sm text-zinc-600">
-              Open your account on another browser to restore your exact step and unsaved work.
+              Open your account on another browser or device and pick up right where you left off.
             </p>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-zinc-900">Safe Conflict Resolution</h3>
+            <h3 className="text-sm font-semibold text-zinc-900">No Lost Edits</h3>
             <p className="mt-1.5 text-sm text-zinc-600">
-              Review competing edits side by side and choose what to keep or merge.
+              If two devices edit the same thing, compare both versions side by side and choose what to keep.
             </p>
           </div>
         </div>

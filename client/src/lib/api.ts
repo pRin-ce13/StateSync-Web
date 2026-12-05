@@ -107,6 +107,13 @@ export const api = {
   listVersions: (token: string, id: string) =>
     requestJson<{ versions: StateVersionRecord[] }>(`/api/workspaces/${id}/versions`, {}, token),
 
+  clearOldVersions: (token: string, id: string) =>
+    requestJson<{ ok: boolean; deletedCount: number; keptVersion: number }>(
+      `/api/workspaces/${id}/versions`,
+      { method: 'DELETE' },
+      token
+    ),
+
   restoreVersion: (
     token: string,
     id: string,
