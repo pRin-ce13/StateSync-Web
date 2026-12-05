@@ -31,6 +31,8 @@ export function DashboardPage() {
 
   const [editingDevice, setEditingDevice] = useState(false);
   const [deviceDraftName, setDeviceDraftName] = useState(deviceName);
+  const [deviceNameError, setDeviceNameError] = useState<string | null>(null);
+  const [createNameError, setCreateNameError] = useState<string | null>(null);
 
   useEffect(() => {
     void loadWorkspaces();
@@ -39,7 +41,11 @@ export function DashboardPage() {
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newName.trim()) return;
+    if (!newName.trim()) {
+      setCreateNameError('Invalid input: workspace name cannot be empty');
+      return;
+    }
+    setCreateNameError(null);
     setCreating(true);
     const ws = await createWorkspace(newName.trim(), newDesc.trim());
     setCreating(false);
@@ -52,6 +58,11 @@ export function DashboardPage() {
   };
 
   const handleSaveDeviceName = () => {
+    if (!deviceDraftName.trim()) {
+      setDeviceNameError('Invalid input: device name cannot be empty');
+      return;
+    }
+    setDeviceNameError(null);
     renameDevice(deviceDraftName);
     setEditingDevice(false);
   };
@@ -213,10 +224,20 @@ export function DashboardPage() {
                     <input
                       type="text"
                       value={deviceDraftName}
-                      onChange={(e) => setDeviceDraftName(e.target.value)}
+                      onChange={(e) => {
+                        setDeviceDraftName(e.target.value);
+                        if (e.target.value.trim()) setDeviceNameError(null);
+                      }}
                       placeholder="e.g. Laptop A"
-                      className="w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-zinc-500 focus:outline-none"
+                      className={`w-full rounded-md border bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:outline-none ${
+                        deviceNameError ? 'border-red-500' : 'border-zinc-300 focus:border-zinc-500'
+                      }`}
                     />
+                    {deviceNameError && (
+                      <p role="alert" className="text-xs font-medium text-red-600">
+                        {deviceNameError}
+                      </p>
+                    )}
                     <Button size="sm" className="w-full" onClick={handleSaveDeviceName}>
                       Save Name
                     </Button>
@@ -258,10 +279,20 @@ export function DashboardPage() {
               id="ws-name"
               required
               value={newName}
-              onChange={(e) => setNewName(e.target.value)}
+              onChange={(e) => {
+                setNewName(e.target.value);
+                if (e.target.value.trim()) setCreateNameError(null);
+              }}
               placeholder="e.g. Checkout Optimization"
-              className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none"
+              className={`mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none ${
+                createNameError ? 'border-red-500' : 'border-zinc-300 focus:border-zinc-500'
+              }`}
             />
+            {createNameError && (
+              <p role="alert" className="mt-1 text-xs font-medium text-red-600">
+                {createNameError}
+              </p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-medium text-zinc-700" htmlFor="ws-desc">

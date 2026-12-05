@@ -21,10 +21,9 @@ export function createDefaultSnapshot(overrides?: Partial<WorkspaceSnapshotPaylo
     widgets: [
       { id: 'w-kpi', type: 'kpi_metric', title: 'Active Checkout Sessions', enabled: true, order: 0, span: '1', threshold: 99.5 },
       { id: 'w-traffic', type: 'traffic_chart', title: 'Regional Request Volume', enabled: true, order: 1, span: '2' },
-      { id: 'w-funnel', type: 'conversion_funnel', title: 'Checkout Funnel Drop-off', enabled: true, order: 2, span: '1' },
-      { id: 'w-latency', type: 'latency_gauge', title: 'Edge p95 Latency (ms)', enabled: true, order: 3, span: '1', threshold: 180 },
-      { id: 'w-alerts', type: 'alerts_feed', title: 'Live Incident & Sync Feed', enabled: false, order: 4, span: '1' },
-      { id: 'w-roi', type: 'roi_summary', title: 'Projected Net ROI', enabled: true, order: 5, span: '1' },
+      { id: 'w-funnel', type: 'conversion_funnel', title: 'Checkout Conversion Rate', enabled: true, order: 2, span: '1' },
+      { id: 'w-latency', type: 'latency_gauge', title: 'Page Load Speed (ms)', enabled: true, order: 3, span: '1', threshold: 180 },
+      { id: 'w-roi', type: 'roi_summary', title: 'Projected Net ROI', enabled: true, order: 4, span: '1' },
     ],
     filters: {
       dateRange: '7d',

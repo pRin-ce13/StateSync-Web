@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { SyncStatus } from '@statesync/shared';
 
 export function Button({
@@ -152,6 +152,108 @@ export function Modal({
         </div>
         <div className="p-5">{children}</div>
       </div>
+    </div>
+  );
+}
+
+export function validateNumericInput(
+  raw: string,
+  opts: { allowDecimal?: boolean; min?: number; max?: number } = {}
+): { valid: true; value: number } | { valid: false; error: string } {
+  const { allowDecimal = false, min = 0, max } = opts;
+  const trimmed = raw.trim();
+
+  if (trimmed === '') {
+    return { valid: true, value: min };
+  }
+  if (trimmed.startsWith('-')) {
+    return { valid: false, error: 'Invalid input: negative values are not allowed' };
+  }
+  if (/[a-zA-Z]/.test(trimmed)) {
+    return { valid: false, error: 'Invalid input: letters (A-Z, a-z) are not allowed' };
+  }
+
+  const pattern = allowDecimal ? /^\d+(\.\d+)?$/ : /^\d+$/;
+  if (!pattern.test(trimmed)) {
+    return {
+      valid: false,
+      error: allowDecimal ? 'Invalid input: enter a valid number' : 'Invalid input: enter a whole number',
+    };
+  }
+
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num < min) {
+    return { valid: false, error: `Invalid input: must be at least ${min}` };
+  }
+  if (max !== undefined && num > max) {
+    return { valid: false, error: `Invalid input: maximum allowed is ${max.toLocaleString()}` };
+  }
+
+  return { valid: true, value: num };
+}
+
+export function ValidatedNumberInput({
+  id,
+  value,
+  onValidChange,
+  allowDecimal = false,
+  min = 0,
+  max,
+  placeholder = 'e.g. 0',
+  className = '',
+}: {
+  id?: string;
+  value: number;
+  onValidChange: (next: number) => void;
+  allowDecimal?: boolean;
+  min?: number;
+  max?: number;
+  placeholder?: string;
+  className?: string;
+}) {
+  const [text, setText] = useState(value === 0 ? '' : String(value));
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!error) {
+      setText((prev) => {
+        if (prev === '' && value === min) return '';
+        return String(value);
+      });
+    }
+  }, [value, min, error]);
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    setText(raw);
+    const result = validateNumericInput(raw, { allowDecimal, min, max });
+    if (result.valid) {
+      setError(null);
+      onValidChange(result.value);
+    } else {
+      setError(result.error);
+    }
+  };
+
+  return (
+    <div>
+      <input
+        id={id}
+        type="text"
+        inputMode={allowDecimal ? 'decimal' : 'numeric'}
+        value={text}
+        placeholder={placeholder}
+        onChange={handleChange}
+        aria-invalid={Boolean(error)}
+        className={`w-full rounded-md border bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-none ${
+          error ? 'border-red-500 focus:border-red-600' : 'border-zinc-300 focus:border-zinc-500'
+        } ${className}`}
+      />
+      {error && (
+        <p role="alert" className="mt-1 text-xs font-medium text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

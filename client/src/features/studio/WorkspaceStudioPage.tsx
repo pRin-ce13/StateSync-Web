@@ -21,7 +21,7 @@ import {
 } from '@statesync/shared';
 import { useAuthStore } from '../../store/authStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
-import { Badge, Button, Card, SyncStatusBadge } from '../../components/ui';
+import { Badge, Button, Card, SyncStatusBadge, ValidatedNumberInput } from '../../components/ui';
 import { RecoveryBanner } from '../recovery/RecoveryBanner';
 import { ConflictModal } from '../conflicts/ConflictModal';
 import { VersionHistoryDrawer } from '../history/VersionHistoryDrawer';
@@ -127,7 +127,15 @@ export function WorkspaceStudioPage() {
     }));
   };
 
-  const sortedWidgets = [...draft.widgets].sort((a, b) => a.order - b.order);
+  const LEGACY_TITLE_MAP: Record<string, string> = {
+    'Edge p95 Latency (ms)': 'Page Load Speed (ms)',
+    'Checkout Funnel Drop-off': 'Checkout Conversion Rate',
+  };
+  const displayWidgetTitle = (title: string) => LEGACY_TITLE_MAP[title] ?? title;
+
+  const sortedWidgets = [...draft.widgets]
+    .filter((w) => w.type !== 'alerts_feed')
+    .sort((a, b) => a.order - b.order);
   const enabledWidgets = sortedWidgets.filter((w) => w.enabled);
   const currency: CurrencyCode = draft.formValues.currency ?? 'USD';
   const currencySymbol = CURRENCY_META[currency].symbol;
@@ -251,9 +259,20 @@ export function WorkspaceStudioPage() {
                       id="studio-title"
                       type="text"
                       value={draft.name}
+                      placeholder="e.g. Q4 Store Metrics"
                       onChange={(e) => updateDraft((p) => ({ ...p, name: e.target.value }))}
-                      className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none"
+                      aria-invalid={draft.name.trim().length === 0}
+                      className={`mt-1 w-full rounded-md border bg-white px-3 py-2 text-sm text-zinc-900 focus:outline-none ${
+                        draft.name.trim().length === 0
+                          ? 'border-red-500 focus:border-red-600'
+                          : 'border-zinc-300 focus:border-zinc-500'
+                      }`}
                     />
+                    {draft.name.trim().length === 0 && (
+                      <p role="alert" className="mt-1 text-xs font-medium text-red-600">
+                        Invalid input: workspace title cannot be empty
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-zinc-700" htmlFor="studio-desc">
@@ -263,6 +282,7 @@ export function WorkspaceStudioPage() {
                       id="studio-desc"
                       rows={2}
                       value={draft.description}
+                      placeholder="e.g. Track monthly visitors, sales, and page speed"
                       onChange={(e) => updateDraft((p) => ({ ...p, description: e.target.value }))}
                       className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none"
                     />
@@ -276,6 +296,7 @@ export function WorkspaceStudioPage() {
                         id="studio-owner"
                         type="text"
                         value={draft.formValues.projectOwner}
+                        placeholder="e.g. Aarav Patel"
                         onChange={(e) =>
                           updateDraft((p) => ({
                             ...p,
@@ -331,18 +352,20 @@ export function WorkspaceStudioPage() {
                       <label className="block text-xs font-medium text-zinc-700" htmlFor="studio-budget">
                         Monthly Budget ({currencySymbol})
                       </label>
-                      <input
+                      <ValidatedNumberInput
                         id="studio-budget"
-                        type="number"
-                        min={0}
                         value={draft.formValues.budgetLimitUsd}
-                        onChange={(e) =>
+                        min={0}
+                        max={10_000_000}
+                        allowDecimal={false}
+                        placeholder="e.g. 10000"
+                        onValidChange={(val) =>
                           updateDraft((p) => ({
                             ...p,
-                            formValues: { ...p.formValues, budgetLimitUsd: Number(e.target.value) || 0 },
+                            formValues: { ...p.formValues, budgetLimitUsd: val },
                           }))
                         }
-                        className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none"
+                        className="mt-1"
                       />
                     </div>
                   </div>
@@ -350,10 +373,13 @@ export function WorkspaceStudioPage() {
               )}
 
               {draft.workflowStep === 2 && (
-                <div className="space-y-4">
+                <div className="space-y-5">
                   <div>
-                    <label className="block text-xs font-medium text-zinc-700">Layout Density</label>
-                    <div className="mt-1.5 grid grid-cols-3 gap-2">
+                    <label className="block text-xs font-medium text-zinc-700">Card Spacing</label>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Choose how tightly dashboard cards sit together in Live Preview.
+                    </p>
+                    <div className="mt-2 grid grid-cols-3 gap-2">
                       {(['compact', 'comfortable', 'spacious'] as const).map((density) => (
                         <button
                           key={density}
@@ -377,107 +403,109 @@ export function WorkspaceStudioPage() {
                   </div>
 
                   <div>
-                    <div className="flex justify-between text-xs font-medium text-zinc-700">
-                      <label htmlFor="refresh-slider">Refresh Interval</label>
-                      <span className="font-mono text-zinc-900">{draft.formValues.refreshIntervalSec}s</span>
+                    <label className="block text-xs font-medium text-zinc-700">Auto-Refresh Speed</label>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      How often the dashboard updates its live numbers.
+                    </p>
+                    <div className="mt-2 grid grid-cols-5 gap-2">
+                      {(
+                        [
+                          [5, '5s (Live)'],
+                          [15, '15s'],
+                          [30, '30s'],
+                          [60, '1m'],
+                          [300, '5m'],
+                        ] as const
+                      ).map(([seconds, label]) => (
+                        <button
+                          key={seconds}
+                          type="button"
+                          onClick={() =>
+                            updateDraft((p) => ({
+                              ...p,
+                              formValues: { ...p.formValues, refreshIntervalSec: seconds },
+                            }))
+                          }
+                          className={`rounded-md border px-2 py-2 text-xs font-medium cursor-pointer ${
+                            draft.formValues.refreshIntervalSec === seconds
+                              ? 'border-zinc-900 bg-zinc-900 text-white'
+                              : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50'
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      ))}
                     </div>
-                    <input
-                      id="refresh-slider"
-                      type="range"
-                      min={5}
-                      max={300}
-                      step={5}
-                      value={draft.formValues.refreshIntervalSec}
-                      onChange={(e) =>
-                        updateDraft((p) => ({
-                          ...p,
-                          formValues: { ...p.formValues, refreshIntervalSec: Number(e.target.value) },
-                        }))
-                      }
-                      className="mt-2 w-full accent-zinc-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-zinc-700" htmlFor="public-summary">
-                      Summary
-                    </label>
-                    <textarea
-                      id="public-summary"
-                      rows={4}
-                      value={draft.formValues.publicSummary}
-                      onChange={(e) =>
-                        updateDraft((p) => ({
-                          ...p,
-                          formValues: { ...p.formValues, publicSummary: e.target.value },
-                        }))
-                      }
-                      className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none"
-                    />
                   </div>
                 </div>
               )}
 
               {draft.workflowStep === 3 && (
                 <div className="space-y-2.5">
-                  {sortedWidgets.map((w, idx) => {
-                    const isSelected = draft.uiSelection.selectedWidgetId === w.id;
-                    return (
-                      <div
-                        key={w.id}
-                        onClick={() =>
-                          updateDraft((p) => ({
-                            ...p,
-                            uiSelection: { ...p.uiSelection, selectedWidgetId: w.id },
-                          }))
-                        }
-                        className={`rounded-md border p-3 cursor-pointer ${
-                          isSelected ? 'border-zinc-900 bg-zinc-50' : 'border-zinc-200 bg-white hover:border-zinc-300'
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <input
-                              type="checkbox"
-                              checked={w.enabled}
-                              aria-label={`Toggle ${w.title}`}
-                              onChange={(e) => {
-                                e.stopPropagation();
-                                updateWidget(w.id, { enabled: e.target.checked });
-                              }}
-                              className="h-4 w-4 rounded accent-zinc-900"
-                            />
-                            <input
-                              type="text"
-                              value={w.title}
-                              onClick={(e) => e.stopPropagation()}
-                              onChange={(e) => updateWidget(w.id, { title: e.target.value })}
-                              className="rounded border border-transparent bg-transparent px-1.5 py-0.5 text-sm font-medium text-zinc-900 hover:border-zinc-300 focus:border-zinc-500 focus:bg-white focus:outline-none"
-                            />
-                          </div>
+                  <p className="text-xs text-zinc-500">
+                    Check cards to show them in Live Preview, toggle width (Half / Wide), or reorder with ↑ ↓.
+                  </p>
+                  {sortedWidgets
+                    .filter((w) => w.type !== 'alerts_feed')
+                    .map((w, idx, visibleList) => {
+                      const isSelected = draft.uiSelection.selectedWidgetId === w.id;
+                      const actualIdx = sortedWidgets.findIndex((item) => item.id === w.id);
+                      return (
+                        <div
+                          key={w.id}
+                          onClick={() =>
+                            updateDraft((p) => ({
+                              ...p,
+                              uiSelection: { ...p.uiSelection, selectedWidgetId: w.id },
+                            }))
+                          }
+                          className={`rounded-md border p-3 cursor-pointer ${
+                            isSelected ? 'border-zinc-900 bg-zinc-50' : 'border-zinc-200 bg-white hover:border-zinc-300'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              <input
+                                type="checkbox"
+                                checked={w.enabled}
+                                aria-label={`Toggle ${w.title}`}
+                                onChange={(e) => {
+                                  e.stopPropagation();
+                                  updateWidget(w.id, { enabled: e.target.checked });
+                                }}
+                                className="h-4 w-4 rounded accent-zinc-900"
+                              />
+                              <input
+                                type="text"
+                                value={displayWidgetTitle(w.title)}
+                                onClick={(e) => e.stopPropagation()}
+                                onChange={(e) => updateWidget(w.id, { title: e.target.value })}
+                                className="rounded border border-transparent bg-transparent px-1.5 py-0.5 text-sm font-medium text-zinc-900 hover:border-zinc-300 focus:border-zinc-500 focus:bg-white focus:outline-none"
+                              />
+                            </div>
 
-                          <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                            <button
-                              type="button"
-                              onClick={() => updateWidget(w.id, { span: w.span === '1' ? '2' : '1' })}
-                              className="rounded border border-zinc-300 bg-white px-2 py-1 text-xs font-mono text-zinc-700 hover:bg-zinc-50 cursor-pointer"
-                            >
-                              {w.span === '2' ? '2 Col' : '1 Col'}
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === 0}
-                              onClick={() => moveWidget(idx, -1)}
-                              aria-label={`Move ${w.title} up`}
-                              className="rounded border border-zinc-300 bg-white p-1 text-zinc-600 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer"
-                            >
-                              <ArrowUp className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              disabled={idx === sortedWidgets.length - 1}
-                              onClick={() => moveWidget(idx, 1)}
-                              aria-label={`Move ${w.title} down`}
+                            <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                              <button
+                                type="button"
+                                onClick={() => updateWidget(w.id, { span: w.span === '1' ? '2' : '1' })}
+                                className="rounded border border-zinc-300 bg-white px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-50 cursor-pointer"
+                              >
+                                {w.span === '2' ? 'Wide' : 'Half'}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => moveWidget(actualIdx, -1)}
+                                aria-label={`Move ${w.title} up`}
+                                className="rounded border border-zinc-300 bg-white p-1 text-zinc-600 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === visibleList.length - 1}
+                                onClick={() => moveWidget(actualIdx, 1)}
+                                aria-label={`Move ${w.title} down`}
                               className="rounded border border-zinc-300 bg-white p-1 text-zinc-600 hover:bg-zinc-50 disabled:opacity-40 cursor-pointer"
                             >
                               <ArrowDown className="h-3.5 w-3.5" />
@@ -492,6 +520,9 @@ export function WorkspaceStudioPage() {
 
               {draft.workflowStep === 4 && (
                 <div className="space-y-5">
+                  <p className="text-xs text-zinc-500">
+                    Filter which data your dashboard cards display.
+                  </p>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
                       <label className="block text-xs font-medium text-zinc-700" htmlFor="filter-range">
@@ -516,7 +547,7 @@ export function WorkspaceStudioPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-zinc-700" htmlFor="filter-region">
-                        Edge Region
+                        Region
                       </label>
                       <select
                         id="filter-region"
@@ -537,7 +568,7 @@ export function WorkspaceStudioPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-zinc-700" htmlFor="filter-severity">
-                        Severity Filter
+                        Alert Level
                       </label>
                       <select
                         id="filter-severity"
@@ -562,7 +593,7 @@ export function WorkspaceStudioPage() {
                       <input
                         id="filter-search"
                         type="text"
-                        placeholder="e.g. checkout-service"
+                        placeholder="e.g. mobile checkout"
                         value={draft.filters.searchQuery}
                         onChange={(e) =>
                           updateDraft((p) => ({
@@ -576,70 +607,91 @@ export function WorkspaceStudioPage() {
                   </div>
 
                   <div className="rounded-md border border-zinc-200 bg-zinc-50 p-4">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-600">
-                      ROI Calculator (Saved in Working State)
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-700">
+                      Profit &amp; ROI Estimator
                     </h3>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Test traffic and conversion numbers—your inputs stay saved even offline.
+                    </p>
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs text-zinc-600">Monthly Visitors</label>
-                        <input
-                          type="number"
-                          min={0}
+                        <label className="block text-xs text-zinc-600" htmlFor="calc-visitors">
+                          Monthly Visitors
+                        </label>
+                        <ValidatedNumberInput
+                          id="calc-visitors"
                           value={draft.calculator.monthlyVisitors}
-                          onChange={(e) =>
+                          min={0}
+                          max={100_000_000}
+                          allowDecimal={false}
+                          placeholder="e.g. 10000"
+                          onValidChange={(val) =>
                             updateDraft((p) => ({
                               ...p,
-                              calculator: { ...p.calculator, monthlyVisitors: Number(e.target.value) || 0 },
+                              calculator: { ...p.calculator, monthlyVisitors: val },
                             }))
                           }
-                          className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+                          className="mt-1 px-2.5 py-1.5"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-zinc-600">Conversion Rate (%)</label>
-                        <input
-                          type="number"
-                          step="0.1"
+                        <label className="block text-xs text-zinc-600" htmlFor="calc-conversion">
+                          Conversion Rate (%)
+                        </label>
+                        <ValidatedNumberInput
+                          id="calc-conversion"
+                          value={draft.calculator.conversionRatePct}
                           min={0}
                           max={100}
-                          value={draft.calculator.conversionRatePct}
-                          onChange={(e) =>
+                          allowDecimal={true}
+                          placeholder="e.g. 3.5"
+                          onValidChange={(val) =>
                             updateDraft((p) => ({
                               ...p,
-                              calculator: { ...p.calculator, conversionRatePct: Number(e.target.value) || 0 },
+                              calculator: { ...p.calculator, conversionRatePct: val },
                             }))
                           }
-                          className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+                          className="mt-1 px-2.5 py-1.5"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-zinc-600">Avg Order Value ({currencySymbol})</label>
-                        <input
-                          type="number"
-                          min={0}
+                        <label className="block text-xs text-zinc-600" htmlFor="calc-aov">
+                          Avg Order Value ({currencySymbol})
+                        </label>
+                        <ValidatedNumberInput
+                          id="calc-aov"
                           value={draft.calculator.avgOrderValueUsd}
-                          onChange={(e) =>
+                          min={0}
+                          max={100_000}
+                          allowDecimal={true}
+                          placeholder="e.g. 500"
+                          onValidChange={(val) =>
                             updateDraft((p) => ({
                               ...p,
-                              calculator: { ...p.calculator, avgOrderValueUsd: Number(e.target.value) || 0 },
+                              calculator: { ...p.calculator, avgOrderValueUsd: val },
                             }))
                           }
-                          className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+                          className="mt-1 px-2.5 py-1.5"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs text-zinc-600">Infra Cost / Month ({currencySymbol})</label>
-                        <input
-                          type="number"
-                          min={0}
+                        <label className="block text-xs text-zinc-600" htmlFor="calc-cost">
+                          Server &amp; Tool Cost / Month ({currencySymbol})
+                        </label>
+                        <ValidatedNumberInput
+                          id="calc-cost"
                           value={draft.calculator.infraCostMonthlyUsd}
-                          onChange={(e) =>
+                          min={0}
+                          max={1_000_000}
+                          allowDecimal={true}
+                          placeholder="e.g. 2000"
+                          onValidChange={(val) =>
                             updateDraft((p) => ({
                               ...p,
-                              calculator: { ...p.calculator, infraCostMonthlyUsd: Number(e.target.value) || 0 },
+                              calculator: { ...p.calculator, infraCostMonthlyUsd: val },
                             }))
                           }
-                          className="mt-1 w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900"
+                          className="mt-1 px-2.5 py-1.5"
                         />
                       </div>
                     </div>
@@ -678,13 +730,13 @@ export function WorkspaceStudioPage() {
                 <div className="space-y-4">
                   <div className="space-y-2.5 rounded-md border border-zinc-200 bg-zinc-50 p-4">
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-600">
-                      Review Checklist
+                      Final Checklist
                     </h3>
                     {(
                       [
-                        ['dataSourcesVerified', 'Data sources and filters verified'],
-                        ['stakeholderSignoff', 'Owner & stakeholder review complete'],
-                        ['alertsConfigured', 'Latency & SLA alerts configured'],
+                        ['dataSourcesVerified', 'Data and filters checked'],
+                        ['stakeholderSignoff', 'Team review completed'],
+                        ['alertsConfigured', 'Speed & error alerts turned on'],
                       ] as const
                     ).map(([key, label]) => (
                       <label key={key} className="flex items-center gap-2.5 text-sm text-zinc-800 cursor-pointer">
@@ -712,10 +764,10 @@ export function WorkspaceStudioPage() {
                       <strong>Budget:</strong> {formatCurrency(draft.formValues.budgetLimitUsd, currency)} / month
                     </div>
                     <div>
-                      <strong>Active Widgets:</strong> {enabledWidgets.length} of {draft.widgets.length}
+                      <strong>Visible Cards:</strong> {enabledWidgets.length} of {sortedWidgets.length}
                     </div>
                     <div>
-                      <strong>Scope:</strong> {draft.filters.dateRange} · {draft.filters.region} ·{' '}
+                      <strong>Filters:</strong> {draft.filters.dateRange} · {draft.filters.region} ·{' '}
                       {draft.filters.severity}
                     </div>
                   </div>
@@ -770,7 +822,7 @@ export function WorkspaceStudioPage() {
               <div className="flex items-center justify-between border-b border-zinc-200 pb-2.5">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-zinc-600">Live Preview</h3>
                 <span className="text-xs text-zinc-500">
-                  {draft.formValues.layoutDensity} · {draft.filters.region} · {draft.filters.dateRange}
+                  Spacing: {draft.formValues.layoutDensity} · {draft.filters.region} · {draft.filters.dateRange}
                 </span>
               </div>
 
@@ -798,7 +850,7 @@ export function WorkspaceStudioPage() {
                         selected ? 'border-zinc-900 bg-zinc-50' : 'border-zinc-200 bg-white hover:border-zinc-300'
                       }`}
                     >
-                      <div className="text-xs font-medium text-zinc-700">{w.title}</div>
+                      <div className="text-xs font-medium text-zinc-700">{displayWidgetTitle(w.title)}</div>
                       <div className="mt-1.5 text-lg font-semibold text-zinc-900">
                         {w.type === 'roi_summary' && calcMetrics
                           ? formatCurrency(calcMetrics.netProfitUsd, currency)
