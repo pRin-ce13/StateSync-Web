@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Edit3, LogOut, Plus, RefreshCw, Trash2 } from 'lucide-react';
+import { ArrowRight, Edit3, LogIn, LogOut, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { WORKFLOW_STEPS } from '@statesync/shared';
 import { useAuthStore } from '../../store/authStore';
 import { useWorkspaceStore } from '../../store/workspaceStore';
@@ -67,7 +67,10 @@ export function DashboardPage() {
     setEditingDevice(false);
   };
 
-  const latestWorkspace = workspaces[0] ?? null;
+  const visibleWorkspaces = user?.isDemo
+    ? workspaces.filter((w) => w.name === 'Q4 Revenue & Resilience Telemetry').slice(0, 1)
+    : workspaces;
+  const latestWorkspace = visibleWorkspaces[0] ?? null;
   const otherDevices = devices.filter((d) => d.deviceId !== deviceId);
 
   return (
@@ -83,10 +86,24 @@ export function DashboardPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             <SyncStatusBadge status={isOnline ? syncStatus : 'offline'} queuedCount={queuedCount} />
-            <Button variant="ghost" size="sm" onClick={() => void signOut()}>
-              <LogOut className="h-3.5 w-3.5" />
-              Sign Out
-            </Button>
+            {user?.isDemo ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  await signOut();
+                  navigate('/auth');
+                }}
+              >
+                <LogIn className="h-3.5 w-3.5" />
+                Sign In
+              </Button>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={() => void signOut()}>
+                <LogOut className="h-3.5 w-3.5" />
+                Sign Out
+              </Button>
+            )}
           </div>
         </div>
       </header>
@@ -104,7 +121,7 @@ export function DashboardPage() {
           </div>
         )}
 
-        {latestWorkspace && (
+        {!user?.isDemo && latestWorkspace && (visibleWorkspaces.length > 1 || latestWorkspace.currentVersion > 1) && (
           <Card className="p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
@@ -135,25 +152,36 @@ export function DashboardPage() {
                     Flush Queue ({queuedCount})
                   </Button>
                 )}
-                <Button size="sm" onClick={() => setCreateOpen(true)} disabled={!isOnline}>
-                  <Plus className="h-4 w-4" />
-                  New Workspace
-                </Button>
+                {!user?.isDemo && (
+                  <Button size="sm" onClick={() => setCreateOpen(true)} disabled={!isOnline}>
+                    <Plus className="h-4 w-4" />
+                    New Workspace
+                  </Button>
+                )}
               </div>
             </div>
 
+            {user?.isDemo && (
+              <p className="text-xs text-zinc-500">
+                Demo includes 1 sample workspace. <strong>Sign in</strong> to create and save your own personal
+                workspaces.
+              </p>
+            )}
+
             {loadingList ? (
               <Card className="p-8 text-center text-sm text-zinc-500">Loading workspaces…</Card>
-            ) : workspaces.length === 0 ? (
+            ) : visibleWorkspaces.length === 0 ? (
               <Card className="p-8 text-center">
                 <p className="text-sm text-zinc-500">No workspaces yet.</p>
-                <Button className="mt-3" size="sm" onClick={() => setCreateOpen(true)} disabled={!isOnline}>
-                  Create Workspace
-                </Button>
+                {!user?.isDemo && (
+                  <Button className="mt-3" size="sm" onClick={() => setCreateOpen(true)} disabled={!isOnline}>
+                    Create Workspace
+                  </Button>
+                )}
               </Card>
             ) : (
               <Card className="divide-y divide-zinc-200">
-                {workspaces.map((ws) => {
+                {visibleWorkspaces.map((ws) => {
                   const stepLabel =
                     WORKFLOW_STEPS.find((s) => s.step === ws.snapshot.workflowStep)?.label ??
                     `Step ${ws.snapshot.workflowStep}`;
@@ -178,7 +206,7 @@ export function DashboardPage() {
                           Open
                           <ArrowRight className="h-3.5 w-3.5" />
                         </Button>
-                        {!ws.isDemo && (
+                        {ws.name !== 'Q4 Revenue & Resilience Telemetry' && (
                           <Button
                             variant="ghost"
                             size="sm"

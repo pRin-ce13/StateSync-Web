@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { X } from 'lucide-react';
 import type { RecoveryNotice } from '../../store/workspaceStore';
 
@@ -8,6 +9,11 @@ export function RecoveryBanner({
   notice: RecoveryNotice;
   onDismiss: () => void;
 }) {
+  useEffect(() => {
+    const timer = setTimeout(onDismiss, 1500);
+    return () => clearTimeout(timer);
+  }, [notice, onDismiss]);
+
   const formattedTime = new Date(notice.timestamp).toLocaleTimeString([], {
     hour: '2-digit',
     minute: '2-digit',
