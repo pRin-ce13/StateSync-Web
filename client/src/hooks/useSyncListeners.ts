@@ -3,6 +3,17 @@ import { api } from '../lib/api';
 import { useAuthStore } from '../store/authStore';
 import { useWorkspaceStore } from '../store/workspaceStore';
 
+function normalizeBaseUrl(rawBase: string): string {
+  const cleaned = rawBase
+    .trim()
+    .replace(/^\[(.*)\]\(.*\)$/, '$1')
+    .replace(/\/+$/, '');
+
+  if (!cleaned) return '';
+  if (/^https?:\/\//i.test(cleaned)) return cleaned;
+  return `https://${cleaned}`;
+}
+
 export function useSyncListeners() {
   const { token, deviceId } = useAuthStore();
   const { setOnlineStatus, applyCloudVersionFromRemote, loadWorkspaces, loadDevices } = useWorkspaceStore();
@@ -23,7 +34,9 @@ export function useSyncListeners() {
   useEffect(() => {
     if (!token) return;
 
-    const base = api.getApiBaseUrl();
+    const base = normalizeBaseUrl(api.getApiBaseUrl());
+    if (!base) return;
+
     const url = `${base}/api/stream?token=${encodeURIComponent(token)}&deviceId=${encodeURIComponent(deviceId)}`;
     const es = new EventSource(url);
 
